@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { Suspense, lazy, useState } from "react";
 import { cn } from "@/lib/utils";
+
+const DesignStudioModal = lazy(() =>
+  import("@/components/studio/DesignStudioModal").then((mod) => ({
+    default: mod.DesignStudioModal,
+  })),
+);
 
 const pill =
   "tap-target inline-flex h-[38px] items-center gap-2.5 rounded-full bg-forest px-[25px] text-[15px] leading-none tracking-[0.02em] text-cream transition-colors duration-300 outline-none hover:bg-[#3b4936] focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2 focus-visible:ring-offset-cream";
@@ -32,27 +36,11 @@ export function DesignStudioButton({
         Design Studio
       </button>
 
-      <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Portal>
-          <Dialog.Popup className="fixed inset-0 z-[100] flex flex-col bg-ivory outline-none">
-            <Dialog.Title className="sr-only">Design Studio</Dialog.Title>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close Design Studio"
-              className="absolute top-4 right-4 z-10 inline-flex size-11 items-center justify-center rounded-full bg-forest text-cream outline-none hover:bg-[#3b4936] focus-visible:ring-2 focus-visible:ring-forest/50"
-            >
-              <X className="size-5" strokeWidth={1.3} />
-            </button>
-            <iframe
-              src="/studio/studio.html"
-              title="The Wed Theory Design Studio"
-              className="h-full w-full border-0 bg-ivory"
-              allow="fullscreen"
-            />
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      {open && (
+        <Suspense fallback={null}>
+          <DesignStudioModal open={open} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
