@@ -96,7 +96,7 @@ const QUICK_START_CARDS = [
     moodLabel: 'Traditional, vibrant floral setup',
     subtitle: 'Jhoola · Marigold & Fuchsia · 3 Props',
     icon: Sun,
-    thumbnail: '/src/assets/images/mehndi_afternoon_thumb_1795769852948.jpg',
+    thumbnail: '/studio-assets/mehndi_afternoon_thumb_1795769852948.jpg',
   },
   {
     templateId: 'tpl-corp-awards-gala',
@@ -104,7 +104,7 @@ const QUICK_START_CARDS = [
     moodLabel: 'Sleek, evening architectural stage',
     subtitle: 'LED Stage · Cobalt & Porcelain · 3 Props',
     icon: Award,
-    thumbnail: '/src/assets/images/corporate_gala_thumb_1795769853217.jpg',
+    thumbnail: '/studio-assets/corporate_gala_thumb_1795769853217.jpg',
   },
   {
     templateId: 'tpl-boho-engagement',
@@ -112,7 +112,7 @@ const QUICK_START_CARDS = [
     moodLabel: 'Earthy, courtyard moon-gate romance',
     subtitle: 'Moon Gate · Sage & Terracotta · 3 Props',
     icon: Flower2,
-    thumbnail: '/src/assets/images/boho_engagement_thumb_1795769854115.jpg',
+    thumbnail: '/studio-assets/boho_engagement_thumb_1795769854115.jpg',
   },
 ] as const;
 
