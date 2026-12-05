@@ -571,3 +571,32 @@ export const PORTFOLIO_DETAILS = {
   intro: string;
   items: readonly MasonryItem[];
 };
+
+/**
+ * THE FRONT PAGE, BELOW THE SERVICES STRIP
+ * Four sections in order: about, a portfolio preview, how we work and the closing call to
+ * action. Most of the words are borrowed from ABOUT, PORTFOLIO, CONTACT and CLOSING above, so a
+ * change there shows up here too. Only the link labels live here.
+ */
+export const HOME = {
+  about: {
+    link: { label: "More about us", href: "/about" },
+  },
+  portfolio: {
+    /** How many of the portfolio's collections the front page previews, in their order there. */
+    count: 4,
+    link: { label: "View the portfolio", href: "/portfolio" },
+  },
+  process: {
+    link: { label: "Start the conversation", href: "/contact" },
+  },
+  closing: {
+    ...CLOSING,
+    secondary: [{ label: CONTACT.form.title, href: "/contact" }, ...CLOSING.secondary],
+  },
+} as const satisfies {
+  about: { link: Link };
+  portfolio: { count: number; link: Link };
+  process: { link: Link };
+  closing: ClosingContent;
+};
