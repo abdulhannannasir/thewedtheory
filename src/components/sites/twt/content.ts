@@ -571,3 +571,71 @@ export const PORTFOLIO_DETAILS = {
   intro: string;
   items: readonly MasonryItem[];
 };
+
+/**
+ * THE FRONT PAGE, BELOW THE SERVICES STRIP
+ * Five sections in order: about, a portfolio preview, how we work, kind words and the closing call
+ * to action. Most of the words are borrowed from ABOUT, PORTFOLIO, CONTACT and CLOSING above, so a
+ * change there shows up here too. Only the link labels and the testimonials live here.
+ */
+export type Testimonial = {
+  quote: string;
+  name: string;
+  /** The kind of event, and when or where, e.g. "Wedding, Lahore". */
+  event: string;
+  /**
+   * true while the entry is a stand-in. Placeholders are drawn with a dashed border and a
+   * "Placeholder" label so nobody mistakes them for a real review. Replace each with a real client's
+   * words (with their permission) and set this to false, or remove the entry.
+   */
+  placeholder: boolean;
+};
+
+export const HOME = {
+  about: {
+    link: { label: "More about us", href: "/about" },
+  },
+  portfolio: {
+    /** How many of the portfolio's collections the front page previews, in their order there. */
+    count: 4,
+    link: { label: "View the portfolio", href: "/portfolio" },
+  },
+  process: {
+    link: { label: "Start the conversation", href: "/contact" },
+  },
+  testimonials: {
+    kicker: "Kind words",
+    title: "From the people we plan for",
+    // PLACEHOLDERS: there are no client reviews in this file yet. Do not publish invented quotes.
+    items: [
+      {
+        quote: "Placeholder: a client’s words about their wedding go here.",
+        name: "Client name",
+        event: "Wedding",
+        placeholder: true,
+      },
+      {
+        quote: "Placeholder: a client’s words about their celebration go here.",
+        name: "Client name",
+        event: "Social event",
+        placeholder: true,
+      },
+      {
+        quote: "Placeholder: a client’s words about their corporate event go here.",
+        name: "Client name",
+        event: "Corporate event",
+        placeholder: true,
+      },
+    ],
+  },
+  closing: {
+    ...CLOSING,
+    secondary: [{ label: CONTACT.form.title, href: "/contact" }, ...CLOSING.secondary],
+  },
+} as const satisfies {
+  about: { link: Link };
+  portfolio: { count: number; link: Link };
+  process: { link: Link };
+  testimonials: { kicker: string; title: string; items: readonly Testimonial[] };
+  closing: ClosingContent;
+};
