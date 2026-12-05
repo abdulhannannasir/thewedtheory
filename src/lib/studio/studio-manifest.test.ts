@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDefaultDesign } from './catalogue';
+import { createDefaultDesign } from './catalogue.ts';
 import {
   computeManifest,
   estimateProposalPkr,
   floralDensityLabel,
   mapPkrToBracket,
   tableCount,
-} from './studio-manifest';
+} from './studio-manifest.ts';
 
 test('tableCount calculates round (10), banquet (12), and lounge (8) tables accurately', () => {
   assert.equal(tableCount(250, 'round-tables'), 25);
