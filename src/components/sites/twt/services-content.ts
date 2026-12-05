@@ -12,7 +12,6 @@
  */
 
 import type { MasonryItem } from "@/components/ui/masonry-gallery";
-import { ENQUIRY } from "@/config/business";
 import { PORTFOLIO, PORTFOLIO_DETAILS, whatsapp, type ClosingContent } from "./content";
 
 export const SERVICE_SLUGS = [
@@ -31,7 +30,7 @@ export interface ServicePageContent {
   name: string;
   /** One line for the cards on the services page and for search results. */
   summary: string;
-  /** The label of the matching enquiry form option (see ENQUIRY.eventTypes in src/config/business.ts). */
+  /** The label of the matching enquiry form option (see CONTACT.form.fields.eventType). */
   eventType: string;
   eyebrow: string;
   /** Two lines; the second one is set in italic. */
@@ -61,7 +60,7 @@ export interface ServicePageContent {
   card: { src: string; alt: string };
 }
 
-/** The enquiry form with this service's event type already chosen (see EnquiryForm). */
+/** The enquiry form with this service's event type already chosen (see ContactForm). */
 const enquiryForm = (slug: ServiceSlug) => ({
   label: "Or use the enquiry form",
   href: `/contact?service=${slug}#enquire`,
@@ -80,7 +79,7 @@ const WEDDINGS: ServicePageContent = {
   slug: "weddings",
   name: "Weddings",
   summary: "Your special day, thoughtfully planned.",
-  eventType: ENQUIRY.serviceEventTypes["weddings"],
+  eventType: "Wedding",
   eyebrow: "Weddings",
   headline: ["Your day,", "thoughtfully planned."],
   intro:
@@ -184,7 +183,7 @@ const BIRTHDAYS: ServicePageContent = {
   slug: "birthdays",
   name: "Birthdays",
   summary: "Parties designed around the person at the centre.",
-  eventType: ENQUIRY.serviceEventTypes["birthdays"],
+  eventType: "Birthday",
   eyebrow: "Birthdays",
   headline: ["Birthdays worth", "the candles."],
   intro:
@@ -379,7 +378,7 @@ const SOCIAL_EVENTS: ServicePageContent = {
   slug: "social-events",
   name: "Social Events",
   summary: "Meaningful celebrations, beautifully executed.",
-  eventType: ENQUIRY.serviceEventTypes["social-events"],
+  eventType: "Social event",
   eyebrow: "Social Events",
   headline: ["Gatherings,", "beautifully held."],
   intro:
@@ -574,7 +573,7 @@ const CORPORATE_EVENTS: ServicePageContent = {
   slug: "corporate-events",
   name: "Corporate Events",
   summary: "Professional events with a personal touch.",
-  eventType: ENQUIRY.serviceEventTypes["corporate-events"],
+  eventType: "Corporate event",
   eyebrow: "Corporate Events",
   headline: ["Events that", "reflect your brand."],
   intro:
@@ -768,6 +767,10 @@ export const serviceHref = (slug: ServiceSlug) => `/services/${slug}`;
 
 export const isServiceSlug = (value: unknown): value is ServiceSlug =>
   typeof value === "string" && (SERVICE_SLUGS as readonly string[]).includes(value);
+
+/** The enquiry form's event type for an address like /contact?service=birthdays, or nothing. */
+export const eventTypeForService = (slug: string | null): string | undefined =>
+  isServiceSlug(slug) ? SERVICE_PAGES[slug].eventType : undefined;
 
 /** The services overview page, and the labels the service pages share. */
 export const SERVICES_PAGE = {

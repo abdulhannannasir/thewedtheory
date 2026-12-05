@@ -1,33 +1,34 @@
 import { NextResponse } from "next/server";
-import { ENQUIRY } from "@/config/business";
 import {
   buildEmail,
   cleanValues,
   deliveryAccepted,
   toDeliveryPayload,
   validate,
+  type DeliveryPayload,
 } from "@/lib/enquiry";
 
 /**
- * Receives an enquiry from the form and delivers it to the studio.
+ * Receives an enquiry from the contact form and delivers it to the studio.
  *
- * WHERE IT GOES. By email through Resend when RESEND_API_KEY and ENQUIRY_EMAIL_TO are set, and/or as a
- * JSON POST to the URL in ENQUIRY_WEBHOOK_URL (Formspree, Make, Zapier, n8n, your own CRM; with
- * ENQUIRY_WEBHOOK_TOKEN also set it is sent as a Bearer token). If both are set it tries both and
- * counts the enquiry as delivered if either accepted it. None of these settings reach the browser.
- * See README, "Receiving enquiries".
+ * WHERE IT GOES. By email through Resend when RESEND_API_KEY and ENQUIRY_EMAIL_TO are set (several
+ * inboxes can be separated by commas; ENQUIRY_EMAIL_FROM optionally sets the sender), and/or as a JSON
+ * POST to ENQUIRY_WEBHOOK_URL (Formspree, Make, Zapier, n8n, a CRM; with ENQUIRY_WEBHOOK_TOKEN also
+ * set it is sent as a Bearer token). If both are set it tries both and counts the enquiry as delivered
+ * if either accepted it. None of these settings reach the browser.
  *
- * HONESTY. It answers 200 only after the destination has accepted the enquiry (a 2xx that comes with a
- * web page or `{"ok": false}` is not acceptance: see deliveryAccepted). With no destination
+ * HONESTY. It answers 200 only after a destination has accepted the enquiry. With no destination
  * configured it answers 503 `not_configured`, and the form then offers the visitor a ready-made
  * WhatsApp message instead of pretending anything was sent.
  *
  * It checks everything again here (the browser's checks are a convenience, not a defence), caps the
- * size of what it accepts, quietly drops submissions that fill the hidden honeypot field, and
- * slows down a single address that sends many.
+ * size of what it accepts, quietly drops submissions that fill the hidden honeypot field, and slows
+ * down a single address that sends many.
  */
 
 const EMAIL_API_URL = "https://api.resend.com/emails";
+/** Resend's shared test sender: works with no domain set up, but only to the account's own address. */
+const DEFAULT_EMAIL_FROM = "The Wed Theory <onboarding@resend.dev>";
 const MAX_BODY_BYTES = 12_000;
 const DELIVERY_TIMEOUT_MS = 8_000;
 const WINDOW_MS = 10 * 60 * 1000;
@@ -101,31 +102,29 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-type Payload = ReturnType<typeof toDeliveryPayload>;
-
 /** The delivery URL, if one is set and acceptable. */
 function webhookDestination(): URL | null {
-  const configured = process.env[ENQUIRY.destinationEnv];
+  const configured = process.env.ENQUIRY_WEBHOOK_URL;
   if (!configured) return null;
   const url = destinationUrl(configured);
-  if (!url) console.error(`${ENQUIRY.destinationEnv} must be an https:// URL.`);
+  if (!url) console.error("ENQUIRY_WEBHOOK_URL must be an https:// URL.");
   return url;
 }
 
 /** The email settings, if the API key and the inbox are both set. */
 function emailSettings() {
-  const apiKey = process.env[ENQUIRY.emailEnv.apiKey];
-  const to = (process.env[ENQUIRY.emailEnv.to] ?? "")
+  const apiKey = process.env.RESEND_API_KEY;
+  const to = (process.env.ENQUIRY_EMAIL_TO ?? "")
     .split(",")
     .map((address) => address.trim())
     .filter(Boolean);
   if (!apiKey || to.length === 0) return null;
-  const from = process.env[ENQUIRY.emailEnv.from]?.trim() || ENQUIRY.defaultEmailFrom;
+  const from = process.env.ENQUIRY_EMAIL_FROM?.trim() || DEFAULT_EMAIL_FROM;
   return { apiKey, to, from };
 }
 
 /** POSTs the enquiry as JSON to the configured URL. True only if the destination really accepted it. */
-async function sendToWebhook(destination: URL, payload: Payload): Promise<boolean> {
+async function sendToWebhook(destination: URL, payload: DeliveryPayload): Promise<boolean> {
   const token = process.env.ENQUIRY_WEBHOOK_TOKEN;
   try {
     const response = await fetch(destination, {
@@ -156,7 +155,7 @@ async function sendToWebhook(destination: URL, payload: Payload): Promise<boolea
 /** Emails the enquiry to the studio through Resend. True only if Resend accepted it. */
 async function sendEmail(
   settings: NonNullable<ReturnType<typeof emailSettings>>,
-  payload: Payload,
+  payload: DeliveryPayload,
 ): Promise<boolean> {
   const endpoint = destinationUrl(process.env.ENQUIRY_EMAIL_API_URL || EMAIL_API_URL);
   if (!endpoint) return false;
@@ -183,9 +182,4 @@ async function sendEmail(
     console.error("Enquiry email could not be sent:", error instanceof Error ? error.name : "error");
     return false;
   }
-}
-
-/** The form only ever posts; anything else is told so plainly. */
-export function GET() {
-  return fail("method_not_allowed", 405);
 }
