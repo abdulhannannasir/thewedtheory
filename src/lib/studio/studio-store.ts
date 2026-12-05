@@ -32,18 +32,18 @@ import {
   type StyleVariation,
   type WeatherType,
   findPropBlueprint,
-} from './catalogue';
-import { tableCount, computeManifest } from './studio-manifest';
+} from './catalogue.ts';
+import { tableCount, computeManifest } from './studio-manifest.ts';
 import {
   autoArrangeProps,
   mirrorPropsSymmetry,
   type TableFootprint,
-} from './floor-plan-utils';
-import { QUICK_TEMPLATES, type RemixLook } from './templates-catalogue';
+} from './floor-plan-utils.ts';
+import { QUICK_TEMPLATES, type RemixLook } from './templates-catalogue.ts';
 import {
   decodeShareFragment,
   type NamedVersion,
-} from './studio-export-utils';
+} from './studio-export-utils.ts';
 
 export type PhotoLensMm = 24 | 35 | 50 | 85;
 

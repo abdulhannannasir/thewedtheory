@@ -69,7 +69,7 @@ test('estimateProposalPkr applies tier markups and brackets properly', () => {
 });
 
 test('migrateDesignState preserves legacy v1 fields while upgrading schema to v2', async () => {
-  const { migrateDesignState } = await import('./studio-store');
+  const { migrateDesignState } = await import('./studio-store.ts');
   const v1Payload = {
     id: 'legacy-walima',
     eventName: 'Legacy Walima',
@@ -90,7 +90,7 @@ test('migrateDesignState preserves legacy v1 fields while upgrading schema to v2
 });
 
 test('Phase 2 catalogue exposes 24 event types, 29 vibes, 25 palettes and style intensity scales stems & cost', async () => {
-  const { EVENT_TYPES, STUDIO_PALETTES, STUDIO_VIBES, resolveActivePalette } = await import('./catalogue');
+  const { EVENT_TYPES, STUDIO_PALETTES, STUDIO_VIBES, resolveActivePalette } = await import('./catalogue.ts');
   assert.equal(EVENT_TYPES.length, 24);
   assert.equal(STUDIO_VIBES.length, 29);
   assert.equal(STUDIO_PALETTES.length, 25);
@@ -123,7 +123,7 @@ test('Phase 2 catalogue exposes 24 event types, 29 vibes, 25 palettes and style 
 });
 
 test('Phase 2 color-palette-utils generates 5-swatch harmonies and extracts k-means colors from image pixels', async () => {
-  const { extractPaletteFromPixels, generateHarmonyPalette } = await import('./color-palette-utils');
+  const { extractPaletteFromPixels, generateHarmonyPalette } = await import('./color-palette-utils.ts');
   const h = generateHarmonyPalette('#99343d', 'royal-jewel');
   assert.equal(h.swatches.length, 5);
   assert.equal(h.metal, 'gold');
@@ -155,8 +155,8 @@ test('Phase 2 color-palette-utils generates 5-swatch harmonies and extracts k-me
 });
 
 test('Phase 3 supports categorized venues, custom-hall dimensions, and outdoor rain contingency pricing', async () => {
-  const { STUDIO_VENUES } = await import('./catalogue');
-  const { roomDepthForGuests } = await import('./studio-manifest');
+  const { STUDIO_VENUES } = await import('./catalogue.ts');
+  const { roomDepthForGuests } = await import('./studio-manifest.ts');
   assert.ok(STUDIO_VENUES.length >= 12);
   assert.ok(STUDIO_VENUES.some((v) => v.id === 'custom-hall'));
   assert.ok(STUDIO_VENUES.some((v) => v.category === 'heritage'));
@@ -176,7 +176,7 @@ test('Phase 3 supports categorized venues, custom-hall dimensions, and outdoor r
 });
 
 test('Phase 4 provides 150 categorized props with unique IDs, scale multipliers, and hidden/lock handling', async () => {
-  const { PROP_CATALOGUE, PROP_CATEGORIES } = await import('./catalogue');
+  const { PROP_CATALOGUE, PROP_CATEGORIES } = await import('./catalogue.ts');
   assert.equal(PROP_CATEGORIES.length, 14);
   assert.equal(PROP_CATALOGUE.length, 150);
 
@@ -224,10 +224,10 @@ test('Phase 5 handles 2D floor plan clearances (<1.2m), auto-arrange, mirror sym
     formatSeatingCsv,
     mirrorPropsSymmetry,
     parseSeatingCsv,
-  } = await import('./floor-plan-utils');
-  const { QUICK_TEMPLATES, generateRemixLooks } = await import('./templates-catalogue');
-  const { MONOGRAM_FRAMES } = await import('./catalogue');
-  const { migrateDesignState } = await import('./studio-store');
+  } = await import('./floor-plan-utils.ts');
+  const { QUICK_TEMPLATES, generateRemixLooks } = await import('./templates-catalogue.ts');
+  const { MONOGRAM_FRAMES } = await import('./catalogue.ts');
+  const { migrateDesignState } = await import('./studio-store.ts');
 
   assert.equal(MONOGRAM_FRAMES.length, 10);
   assert.ok(QUICK_TEMPLATES.length >= 42);
@@ -286,8 +286,8 @@ test('Phase 6 handles #share compression (PII stripped), .twt.json roundtrip, ve
     encodeShareFragment,
     parseTwtProject,
     serializeTwtProject,
-  } = await import('./studio-export-utils');
-  const { QUICK_START_TEMPLATE_IDS, QUICK_TEMPLATES } = await import('./templates-catalogue');
+  } = await import('./studio-export-utils.ts');
+  const { QUICK_START_TEMPLATE_IDS, QUICK_TEMPLATES } = await import('./templates-catalogue.ts');
 
   const base = createDefaultDesign('Walima Night', 'candlelit-classic');
   base.customPhoto = { ...base.customPhoto, dataUrl: 'data:image/png;base64,SECRET' };

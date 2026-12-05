@@ -1,4 +1,4 @@
-import type { MetalFinish } from './catalogue';
+import type { MetalFinish } from './catalogue.ts';
 
 function clampByte(n: number): number {
   return Math.max(0, Math.min(255, Math.round(n)));

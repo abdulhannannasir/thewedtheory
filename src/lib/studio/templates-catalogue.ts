@@ -5,7 +5,7 @@ import {
   STUDIO_STAGES,
   type EventDesignState,
   type StyleVariation,
-} from './catalogue';
+} from './catalogue.ts';
 
 export type TemplateGroup = 'Walima' | 'Baraat' | 'Mehndi & Dholki' | 'Nikkah & Tea' | 'Milestone' | 'Corporate';
 

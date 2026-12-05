@@ -1,4 +1,4 @@
-import type { PlacedProp } from './catalogue';
+import type { PlacedProp } from './catalogue.ts';
 
 export interface FloorPoint {
   x: number;

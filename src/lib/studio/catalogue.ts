@@ -85,7 +85,7 @@ import {
   type PropBlueprintId,
   type PropCategory,
   type PropScale,
-} from './props-catalogue';
+} from './props-catalogue.ts';
 
 export {
   PROP_CATALOGUE,

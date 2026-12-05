@@ -8,8 +8,8 @@ import {
   STUDIO_VENUES,
   STUDIO_VIBES,
   type EventDesignState,
-} from './catalogue';
-import { computeManifest } from './studio-manifest';
+} from './catalogue.ts';
+import { computeManifest } from './studio-manifest.ts';
 
 export interface NamedVersion {
   id: string;

@@ -14,7 +14,7 @@ import {
   styleIntensityMultiplier,
   type EventDesignState,
   type ServiceTier,
-} from './catalogue';
+} from './catalogue.ts';
 
 export interface FlowerCount {
   variety: string;
