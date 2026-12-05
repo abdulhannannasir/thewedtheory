@@ -13,6 +13,7 @@
  */
 
 import type { MasonryItem } from "@/components/ui/masonry-gallery";
+import { EVENT_TYPES } from "@/lib/enquiry";
 
 export type Link = { label: string; href: string };
 
@@ -360,16 +361,16 @@ export const NOT_FOUND = {
 
 /**
  * THE CONTACT PAGE
- * There is no server behind this site, so the enquiry form hands over to WhatsApp: it builds a
- * message from the visitor's answers and opens a chat with the number above. Nothing is stored.
- * To receive enquiries another way (an email service, a CRM), replace `onSubmit` in
- * contact-form.tsx; the copy, labels and options below can stay.
+ * The enquiry form sends the visitor's answers to /api/enquiry, which emails them to the studio
+ * (see src/app/api/enquiry/route.ts for the settings). If that cannot be done, nothing is claimed as
+ * sent: the form offers the same answers as a ready-made WhatsApp message instead. The form's rules
+ * (required fields, limits, event types) live in src/lib/enquiry.ts; the words are here.
  */
 export const CONTACT = {
   eyebrow: "Contact",
   headline: ["Tell us about", "your celebration."],
   intro:
-    "Share a few details and we’ll pick up the conversation on WhatsApp. Prefer to message us directly? You can reach us any of the ways below.",
+    "Share a few details and we’ll pick up the conversation. Prefer to message us directly? You can reach us any of the ways below.",
   details: {
     kicker: "Reach us",
     whatsappNote: "Chat with us directly",
@@ -379,55 +380,77 @@ export const CONTACT = {
   form: {
     id: "enquire",
     title: "Enquire about your event",
-    intro: "Tell us a little about your day and we’ll pick up the conversation on WhatsApp.",
-    submitLabel: "Send via WhatsApp",
-    /** First line of the WhatsApp message the form prepares for the visitor to send. */
+    intro:
+      "Your name, a number we can reach you on and the kind of event are all we need to begin. Everything else just helps us prepare.",
+    submitLabel: "Send enquiry",
+    sendingLabel: "Sending…",
+    /** First line of the WhatsApp message the form can prepare for the visitor to send. */
     messageGreeting: "Hello The Wed Theory, I’d like to enquire about an event.",
-    privacyNote: "Your details open in WhatsApp as a message. Nothing is stored on this website.",
+    privacyNote:
+      "Your details are sent to The Wed Theory so we can reply to your enquiry, and are used for nothing else.",
     requiredNote: "Fields marked * are required.",
     /** Shown above the fields when the visitor arrives from a quiz result. */
     theoryNote: (name: string) =>
       `Your answers from the quiz (${name}) are already filled in. Change anything you like.`,
+    /** Shown only when the enquiry has really reached the studio. */
     sent: {
-      title: "Your enquiry is ready",
-      body: "WhatsApp should have opened with your details. If it didn’t, use the link below.",
+      title: "Thank you. Your enquiry has reached us.",
+      body: "We’ll reply on the number you gave, usually on WhatsApp.",
+      whatsappNote: "Would rather talk now?",
       linkLabel: "Open WhatsApp",
     },
-    /** `summary` is the short label each answer gets in the WhatsApp message. */
+    /** Shown when the enquiry could not be delivered: nothing has been sent. */
+    unavailable: {
+      title: "We couldn’t send this online",
+      body: "Nothing has been sent yet. Your answers are ready as a WhatsApp message instead: tap the button and send it to us there.",
+      linkLabel: "Continue on WhatsApp",
+      retryLabel: "Try sending again",
+    },
     fields: {
       name: {
         label: "Your name",
-        summary: "Name",
         placeholder: "Full name",
-        error: "Please tell us your name.",
+        errors: {
+          required: "Please tell us your name.",
+          tooLong: "Please keep your name under 80 characters.",
+        },
+      },
+      phone: {
+        label: "WhatsApp or phone number",
+        placeholder: "0313 7027761 or +92 313 7027761",
+        errors: {
+          required: "Please add a number we can reach you on.",
+          invalid: "That doesn’t look like a phone number. Try 0313 7027761 or +92 313 7027761.",
+        },
       },
       eventType: {
         label: "Event type",
-        summary: "Event",
         placeholder: "Choose one",
-        options: ["Wedding", "Birthday", "Social event", "Corporate event", "Something else"],
-        error: "Please choose the kind of event.",
+        options: EVENT_TYPES,
+        errors: {
+          required: "Please choose the kind of event.",
+          invalid: "Please choose one of the listed event types.",
+        },
       },
       date: {
         label: "Event date",
-        summary: "Date",
         placeholder: "Approximate is fine, e.g. December 2026",
+        errors: { tooLong: "Please keep this under 80 characters." },
       },
       guests: {
         label: "Guests",
-        summary: "Guests",
         placeholder: "Approximate number",
-        error: "Please enter a whole number, like 150.",
+        errors: { invalid: "Please enter a whole number between 1 and 5,000." },
       },
       venue: {
         label: "Venue or city",
-        summary: "Venue",
         placeholder: "Or “still deciding”",
+        errors: { tooLong: "Please keep this under 140 characters." },
       },
       details: {
         label: "Anything else we should know?",
-        summary: "Details",
         placeholder: "Your style, ideas, budget or questions",
+        errors: { tooLong: "Please keep this under 1,500 characters." },
       },
     },
   },

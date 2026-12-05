@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Mrs_Saint_Delafield } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE_CARD } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
 import { BRAND } from "@/components/sites/twt/content";
@@ -78,6 +79,7 @@ export default function RootLayout({
         {children}
         <InstagramButton />
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
