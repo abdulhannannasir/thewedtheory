@@ -5,6 +5,7 @@ import { Hero } from "@/components/sites/twt/hero";
 import { HomeAbout, HomePortfolio, HomeProcess } from "@/components/sites/twt/home-sections";
 import { LocalBusinessSchema } from "@/components/sites/twt/local-business-schema";
 import { ServicesStrip } from "@/components/sites/twt/services-strip";
+import { SiteFooter } from "@/components/sites/twt/site-footer";
 
 // The home page keeps the full default title from the layout; this adds its canonical link.
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function Home() {
         <HomeProcess />
         <ClosingCta content={HOME.closing} />
       </main>
+      <SiteFooter />
     </div>
   );
 }
