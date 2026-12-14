@@ -36,10 +36,7 @@ export function SeatingChartPanel({
     [assignments]
   );
 
-  const tableNums = useMemo(
-    () => Array.from({ length: Math.min(count, 60) }, (_, i) => i + 1),
-    [count]
-  );
+  const tableNums = useMemo(() => Array.from({ length: count }, (_, i) => i + 1), [count]);
 
   const currentGuests = assignments[activeTable] ?? [];
 

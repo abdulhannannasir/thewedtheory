@@ -362,6 +362,7 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
     e.preventDefault();
     const cleaned = dreamPrompt.trim();
     if (!cleaned || dreamLoading) return;
+    const requestedEventId = activeDesign.id;
     setDreamLoading(true);
     setDreamError(null);
     setDreamExplanation(null);
@@ -377,6 +378,10 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
       if (!res.ok) {
         throw new Error(data.error || 'Could not interpret room description.');
       }
+      if (events[activeEventIdx]?.id !== requestedEventId) {
+        showToast('Switched events before the AI reply arrived — discarded to avoid overwriting the wrong design.');
+        return;
+      }
       applyDreamRoomSpec(data);
       if (data.explanation) setDreamExplanation(data.explanation);
       showToast('Room updated from your description (Ctrl/Cmd+Z to undo).');
@@ -389,6 +394,7 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
 
   const handleRefineRoom = async (instruction: string) => {
     if (dreamLoading) return;
+    const requestedEventId = activeDesign.id;
     setDreamLoading(true);
     setDreamError(null);
     setDreamExplanation(null);
@@ -415,6 +421,10 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
       });
       const data = (await res.json()) as DreamRoomAiPayload & { error?: string };
       if (!res.ok) throw new Error(data.error || 'Could not refine room.');
+      if (events[activeEventIdx]?.id !== requestedEventId) {
+        showToast('Switched events before the AI reply arrived — discarded to avoid overwriting the wrong design.');
+        return;
+      }
       applyDreamRoomSpec(data);
       if (data.explanation) setDreamExplanation(data.explanation);
       showToast(`Refined room: ${instruction}`);

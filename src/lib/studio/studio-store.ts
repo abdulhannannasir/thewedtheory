@@ -418,7 +418,12 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', flushPendingPersist);
 }
 
-function persistState(state: PersistPayload) {
+let readOnlyPreviewActive = false;
+
+function persistState(state: PersistPayload, options: { force?: boolean } = {}) {
+  if (readOnlyPreviewActive && !options.force) {
+    return;
+  }
   pendingPersistState = state;
   if (typeof window === 'undefined') {
     writeStateImmediate(state);
@@ -536,6 +541,20 @@ export interface StudioStoreState {
 }
 
 const initial = loadInitialState();
+readOnlyPreviewActive = initial.isReadOnlyPreview;
+
+function invalidateApprovalOnReplace(
+  proposal: ProposalState,
+  currentNotice: string | null
+): { proposal: ProposalState; signatureNotice: string | null } {
+  const sigWasPresent = Boolean(proposal.signatureDataUrl);
+  return {
+    proposal: sigWasPresent ? { ...proposal, signatureDataUrl: null } : proposal,
+    signatureNotice: sigWasPresent
+      ? 'Design edited — signature cleared for re-approval.'
+      : currentNotice,
+  };
+}
 
 export const useStudioStore = create<StudioStoreState>((set, get) => ({
   events: initial.events,
@@ -579,19 +598,17 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       if (!current) return s;
       const updated = updater(current);
       const nextEvents = s.events.map((ev, i) => (i === s.activeEventIdx ? updated : ev));
-      const sigWasPresent = Boolean(s.proposal.signatureDataUrl);
-      const nextProposal = sigWasPresent
-        ? { ...s.proposal, signatureDataUrl: null }
-        : s.proposal;
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
       persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: nextProposal });
       return {
         events: nextEvents,
         history: recordHistory ? [...s.history.slice(-29), current] : s.history,
         redoStack: recordHistory ? [] : s.redoStack,
         proposal: nextProposal,
-        signatureNotice: sigWasPresent
-          ? 'Design edited — signature cleared for re-approval.'
-          : s.signatureNotice,
+        signatureNotice,
       };
     });
   },
@@ -930,11 +947,17 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const current = s.events[s.activeEventIdx];
       const previous = s.history[s.history.length - 1];
       const nextEvents = s.events.map((ev, i) => (i === s.activeEventIdx ? previous : ev));
-      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: s.proposal });
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
+      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: nextProposal });
       return {
         events: nextEvents,
         history: s.history.slice(0, -1),
         redoStack: current ? [...s.redoStack, current] : s.redoStack,
+        proposal: nextProposal,
+        signatureNotice,
       };
     }),
 
@@ -944,11 +967,17 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const current = s.events[s.activeEventIdx];
       const next = s.redoStack[s.redoStack.length - 1];
       const nextEvents = s.events.map((ev, i) => (i === s.activeEventIdx ? next : ev));
-      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: s.proposal });
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
+      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: nextProposal });
       return {
         events: nextEvents,
         history: current ? [...s.history, current] : s.history,
         redoStack: s.redoStack.slice(0, -1),
+        proposal: nextProposal,
+        signatureNotice,
       };
     }),
 
@@ -956,7 +985,11 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     set((s) => {
       const next = createDefaultDesign(`Event ${s.events.length + 1}`, 'serene-romantic');
       const nextEvents = [...s.events, next];
-      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: s.proposal });
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
+      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: nextProposal });
       return {
         events: nextEvents,
         activeEventIdx: nextEvents.length - 1,
@@ -964,6 +997,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         redoStack: [],
         selectedPropId: null,
         selectedLayer: null,
+        proposal: nextProposal,
+        signatureNotice,
       };
     }),
 
@@ -972,13 +1007,19 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       if (s.events.length <= 1) return s;
       const nextEvents = s.events.filter((_, i) => i !== idx);
       const nextIdx = Math.min(s.activeEventIdx, nextEvents.length - 1);
-      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: s.proposal });
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
+      persistState({ events: nextEvents, savedConcepts: s.savedConcepts, proposal: nextProposal });
       return {
         events: nextEvents,
         activeEventIdx: nextIdx,
         history: [],
         redoStack: [],
         selectedPropId: null,
+        proposal: nextProposal,
+        signatureNotice,
       };
     }),
 
@@ -1486,13 +1527,21 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       design: migrateDesignState(v.design),
     }));
     set((s) => {
-      persistState({
-        events: migratedEvents,
-        savedConcepts: s.savedConcepts,
-        namedVersions: migratedVersions,
-        proposal: s.proposal,
-        plannerMode: s.plannerMode,
-      });
+      readOnlyPreviewActive = false;
+      const { proposal: nextProposal, signatureNotice } = invalidateApprovalOnReplace(
+        s.proposal,
+        s.signatureNotice
+      );
+      persistState(
+        {
+          events: migratedEvents,
+          savedConcepts: s.savedConcepts,
+          namedVersions: migratedVersions,
+          proposal: nextProposal,
+          plannerMode: s.plannerMode,
+        },
+        { force: true }
+      );
       return {
         events: migratedEvents,
         activeEventIdx: 0,
@@ -1502,19 +1551,25 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedPropId: null,
         selectedLayer: null,
         isReadOnlyPreview: false,
+        proposal: nextProposal,
+        signatureNotice,
       };
     });
   },
 
   forkSharedPreviewToEditable: () =>
     set((s) => {
-      persistState({
-        events: s.events,
-        savedConcepts: s.savedConcepts,
-        namedVersions: s.namedVersions,
-        proposal: s.proposal,
-        plannerMode: s.plannerMode,
-      });
+      readOnlyPreviewActive = false;
+      persistState(
+        {
+          events: s.events,
+          savedConcepts: s.savedConcepts,
+          namedVersions: s.namedVersions,
+          proposal: s.proposal,
+          plannerMode: s.plannerMode,
+        },
+        { force: true }
+      );
       if (typeof window !== 'undefined' && window.location.hash.includes('share=')) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
@@ -1526,6 +1581,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   resetStudioWorkspace: () =>
     set(() => {
       const fresh = [createDefaultDesign('Walima Reception', 'candlelit-classic')];
+      readOnlyPreviewActive = false;
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch {

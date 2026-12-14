@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, lazy, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 const DesignStudioModal = lazy(() =>
@@ -36,11 +37,14 @@ export function DesignStudioButton({
         Design Studio
       </button>
 
-      {open && (
-        <Suspense fallback={null}>
-          <DesignStudioModal open={open} onClose={() => setOpen(false)} />
-        </Suspense>
-      )}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <Suspense fallback={null}>
+            <DesignStudioModal open={open} onClose={() => setOpen(false)} />
+          </Suspense>,
+          document.body,
+        )}
     </>
   );
 }
