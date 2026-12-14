@@ -39,18 +39,25 @@ export function getTablePositions(design: EventDesignState): Array<{ x: number; 
   const count = tableCount(design.guests, design.seatingId);
   const isBanquet =
     design.seatingId === 'velvet-banquets' || design.seatingId === 'royal-mirror-banquets';
-  const rows = Math.max(2, Math.ceil(count / 2));
+  // Two mirrored halves either side of a central aisle. Pitch shrinks as the count grows so that
+  // every table the manifest and seating chart count is actually placed — nothing is dropped.
+  const perSide = Math.ceil(count / 2);
+  const xSpan = 13.5 - 4.6;
+  const zMin = -4.2;
+  const zSpan = 11.5 - zMin;
+  const cols =
+    perSide <= 15 ? Math.max(1, Math.ceil(perSide / 5)) : Math.ceil(Math.sqrt((perSide * xSpan) / zSpan));
+  const rows = Math.max(1, Math.ceil(perSide / cols));
+  const pitchX = cols > 1 ? Math.min(3.8, xSpan / (cols - 1)) : 0;
+  const pitchZ = rows > 1 ? Math.min(3.6, zSpan / (rows - 1)) : 0;
   const out: Array<{ x: number; z: number; isBanquet: boolean }> = [];
 
   for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    const row = Math.floor(i / 2);
-    const colTier = Math.floor(row / Math.max(3, Math.ceil(rows / 2)));
-    const depthIdx = row % Math.max(3, Math.ceil(rows / 2));
-    const x = side * (4.6 + colTier * 3.8);
-    const z = -4.2 + depthIdx * 3.6;
-    if (Math.abs(x) > 13.5 || z > 11.5) continue;
-    out.push({ x, z, isBanquet });
+    const idx = Math.floor(i / 2);
+    const col = Math.floor(idx / rows);
+    const row = idx % rows;
+    out.push({ x: side * (4.6 + col * pitchX), z: zMin + row * pitchZ, isBanquet });
   }
   return out;
 }

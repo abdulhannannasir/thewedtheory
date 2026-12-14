@@ -158,6 +158,7 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
 
   const viewportRef = useRef<StudioCanvasHandle | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
@@ -251,9 +252,50 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     closeButtonRef.current?.focus();
 
+    // The modal is portaled to <body>, so make the rest of the page inert while it is open
+    // (keeps keyboard focus and assistive tech inside the dialog).
+    const dialogEl = dialogRef.current;
+    const inerted: HTMLElement[] = [];
+    if (dialogEl) {
+      for (const child of Array.from(document.body.children)) {
+        if (child === dialogEl || !(child instanceof HTMLElement)) continue;
+        if (child.tagName === 'SCRIPT' || child.hasAttribute('inert')) continue;
+        child.setAttribute('inert', '');
+        inerted.push(child);
+      }
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
+      // Contain Tab / Shift+Tab inside the dialog.
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (!dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       const isInput =
         target?.tagName === 'INPUT' ||
@@ -308,6 +350,8 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      for (const el of inerted) el.removeAttribute('inert');
+      if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus();
     };
   }, [open, onClose, showDuel, showShortcuts, tourOpen, panoramaUrl]);
 
@@ -569,6 +613,7 @@ export function DesignStudioModal({ open, onClose }: DesignStudioModalProps) {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="The Wed Theory Design Studio"

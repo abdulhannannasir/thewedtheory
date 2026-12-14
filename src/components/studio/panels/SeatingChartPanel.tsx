@@ -259,16 +259,16 @@ export function SeatingChartPanel({
 
       {/* Printable Place Card Summary */}
       {totalAssigned > 0 && (
-        <div className="rounded-[var(--radius)] border border-line bg-ivory p-3">
+        <div className="print-shell rounded-[var(--radius)] border border-line bg-ivory p-3">
           <p className="mb-2 text-[11px] uppercase tracking-wider text-ink-soft">
             Place-Card Directory ({totalAssigned} guests)
           </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-48 overflow-y-auto">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-48 overflow-y-auto print:max-h-none print:overflow-visible">
             {Object.entries(assignments)
               .filter(([, list]) => list.length > 0)
               .sort(([a], [b]) => Number(a) - Number(b))
               .map(([tbl, list]) => (
-                <div key={tbl} className="rounded border border-line bg-cream p-2">
+                <div key={tbl} className="print-card rounded border border-line bg-cream p-2">
                   <p className="font-medium text-forest">Table {tbl}</p>
                   <p className="mt-0.5 text-[11px] text-ink-soft">{list.join(' · ')}</p>
                 </div>

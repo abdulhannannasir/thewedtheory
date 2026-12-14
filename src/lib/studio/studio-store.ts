@@ -425,12 +425,17 @@ if (typeof window !== 'undefined') {
 }
 
 let readOnlyPreviewActive = false;
+const PROP_DRAG_SESSION_GAP_MS = 600;
+let lastPropDrag: { id: string | null; at: number } = { id: null, at: 0 };
 
 function persistState(state: PersistPayload, options: { force?: boolean } = {}) {
   if (readOnlyPreviewActive && !options.force) {
     return;
   }
-  pendingPersistState = state;
+  // Merge onto any still-pending write rather than replacing it outright: a caller
+  // that omits an optional field (namedVersions, plannerMode, ...) within the same
+  // debounce window must not erase a value an earlier call in that window set.
+  pendingPersistState = pendingPersistState ? { ...pendingPersistState, ...state } : state;
   if (typeof window === 'undefined') {
     writeStateImmediate(state);
     pendingPersistState = null;
@@ -1119,6 +1124,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     if (target?.locked) return;
     const snappedX = Math.max(-13, Math.min(13, snapToGrid(x)));
     const snappedZ = Math.max(-11.5, Math.min(13.5, snapToGrid(z)));
+    // A drag fires many moves: checkpoint history once at the start of each drag (first move for
+    // this prop, or after a pause) so Undo restores the pre-drag position, not removes the prop.
+    const now = Date.now();
+    const newDragSession =
+      lastPropDrag.id !== instanceId || now - lastPropDrag.at > PROP_DRAG_SESSION_GAP_MS;
+    lastPropDrag = { id: instanceId, at: now };
+    const shouldRecord = recordHistory || (newDragSession && (target?.x !== snappedX || target?.z !== snappedZ));
     get().updateActiveDesign(
       (prev) => ({
         ...prev,
@@ -1126,7 +1138,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           p.instanceId === instanceId ? { ...p, x: snappedX, z: snappedZ } : p
         ),
       }),
-      recordHistory
+      shouldRecord
     );
   },
 
