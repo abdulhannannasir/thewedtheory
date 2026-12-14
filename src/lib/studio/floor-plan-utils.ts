@@ -213,6 +213,15 @@ export function parseSeatingCsv(csvText: string): Record<number, string[]> {
   return map;
 }
 
+/**
+ * Prefixes a guest-supplied cell with a single quote when it starts with a character
+ * (=, +, -, @, tab or CR) that spreadsheet apps treat as a formula trigger, so CSV exports
+ * can't execute attacker-controlled "formulas" when opened in Excel/Sheets.
+ */
+function neutralizeCsvFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export function formatSeatingCsv(assignments: Record<number, string[]>): string {
   const rows = ['Table,Guest Name'];
   const keys = Object.keys(assignments)
@@ -221,7 +230,10 @@ export function formatSeatingCsv(assignments: Record<number, string[]>): string 
     .sort((a, b) => a - b);
   for (const tableNum of keys) {
     for (const guest of assignments[tableNum] ?? []) {
-      const safeGuest = guest.includes(',') ? `"${guest.replace(/"/g, '""')}"` : guest;
+      const neutralized = neutralizeCsvFormula(guest);
+      const safeGuest = neutralized.includes(',')
+        ? `"${neutralized.replace(/"/g, '""')}"`
+        : neutralized;
       rows.push(`${tableNum},${safeGuest}`);
     }
   }

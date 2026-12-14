@@ -9,16 +9,19 @@ import {
   STUDIO_VIBES,
 } from '@/lib/studio/catalogue';
 import {
-  clientKeyFromRequest,
+  checkGeminiRateLimit,
   extractGeminiError,
   getAiClient,
-  rateLimit,
+  hasJsonContentType,
   ThinkingLevel,
   Type,
 } from '@/lib/studio/gemini-server';
 
 export async function POST(req: Request) {
-  const rate = rateLimit(`refine-room:${clientKeyFromRequest(req)}`, 10, 60_000);
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
+  }
+  const rate = checkGeminiRateLimit(req, 'refine-room', 10, 50, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many requests. Please try again shortly.' },

@@ -440,7 +440,7 @@ export function ProposalV2Panel({
                 </ul>
 
                 {plannerMode.unlocked && plannerMode.vendorNotes.trim() && (
-                  <div className="rounded-[var(--radius)] border border-gold bg-ivory p-3">
+                  <div className="no-print rounded-[var(--radius)] border border-gold bg-ivory p-3">
                     <p className="text-[10px] uppercase tracking-wider text-forest">
                       Internal Studio Vendor &amp; Crew Notes
                     </p>

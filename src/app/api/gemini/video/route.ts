@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import {
-  clientKeyFromRequest,
+  checkGeminiRateLimit,
   extractGeminiError,
   getAiClient,
-  rateLimit,
+  hasJsonContentType,
 } from '@/lib/studio/gemini-server';
 
 // NOTE: `ai.interactions.create(...)` with `response_format: { type: 'video' }` was
@@ -12,8 +12,11 @@ import {
 // installed SDK version before relying on this endpoint in production; it may need
 // to be rewritten against the real video-generation API (e.g. Veo) once confirmed.
 export async function POST(req: Request) {
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
+  }
   // Video generation is the most expensive endpoint, so it gets the tightest budget.
-  const rate = rateLimit(`video:${clientKeyFromRequest(req)}`, 2, 60_000);
+  const rate = checkGeminiRateLimit(req, 'video', 2, 10, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many video requests. Please wait a moment and try again.' },

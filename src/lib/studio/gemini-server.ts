@@ -103,8 +103,59 @@ export function rateLimit(
   return { ok: true };
 }
 
+/**
+ * Best-effort client identity for rate-limiting only (never for auth/trust decisions).
+ *
+ * `x-forwarded-for` is "client, proxy1, proxy2, ..." — each trusted hop appends its
+ * own address to the right, but the caller can prepend as many fake entries as it
+ * likes before the request ever reaches our infrastructure. Reading index 0 (the
+ * previous bug here) therefore lets a caller pick its own rate-limit bucket by
+ * sending a fresh fake entry on every request. The rightmost entry is the one our
+ * own edge/proxy appended and the caller cannot rewrite, so it is used instead,
+ * with `x-real-ip` (also set by the proxy, not the caller) preferred when present.
+ */
 export function clientKeyFromRequest(req: Request): string {
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
   const forwardedFor = req.headers.get('x-forwarded-for');
-  const ip = forwardedFor?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  return ip;
+  if (forwardedFor) {
+    const hops = forwardedFor.split(',').map((h) => h.trim()).filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1];
+  }
+  return 'unknown';
+}
+
+/**
+ * Per-client limiting alone still lets a caller burn provider quota/cost by
+ * rotating source addresses or issuing cross-origin requests from many visitors.
+ * This adds a shared, per-route ceiling on top of the per-client one so a single
+ * route can never exceed `globalLimit` requests per window on this instance,
+ * regardless of how many distinct client keys are used. It is still per-instance
+ * (see the module comment above) — a durable cross-instance store is the full fix.
+ */
+/**
+ * Browsers only let cross-site forms/fetches send a "simple request" (no CORS
+ * preflight) with Content-Type text/plain, multipart/form-data, or
+ * x-www-form-urlencoded — never application/json. Requiring an exact
+ * application/json Content-Type therefore forces any cross-origin caller
+ * through a preflight, which this endpoint does not answer, closing off the
+ * "simple POST from another site" route to spending the Gemini quota.
+ */
+export function hasJsonContentType(req: Request): boolean {
+  const contentType = req.headers.get('content-type') ?? '';
+  return contentType.toLowerCase().startsWith('application/json');
+}
+
+export function checkGeminiRateLimit(
+  req: Request,
+  route: string,
+  perClientLimit: number,
+  globalLimit: number,
+  windowMs: number
+): { ok: true } | { ok: false; retryAfterSeconds: number } {
+  const globalResult = rateLimit(`${route}:__global__`, globalLimit, windowMs);
+  if (!globalResult.ok) return globalResult;
+
+  return rateLimit(`${route}:${clientKeyFromRequest(req)}`, perClientLimit, windowMs);
 }

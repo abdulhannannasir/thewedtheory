@@ -159,9 +159,15 @@ export function migrateDesignState(raw: Partial<EventDesignState> | undefined): 
       ? [rawSwatches[0], rawSwatches[1], rawSwatches[2], rawSwatches[3], rawSwatches[4]]
       : base.customPalette.swatches;
 
+  const safeGuests =
+    typeof raw?.guests === 'number' && Number.isFinite(raw.guests)
+      ? Math.round(Math.max(50, Math.min(1500, raw.guests)) / 10) * 10
+      : base.guests;
+
   return {
     ...base,
     ...raw,
+    guests: safeGuests,
     version: DESIGN_SCHEMA_VERSION,
     eventTypeId: raw?.eventTypeId ?? base.eventTypeId,
     styleVariation:

@@ -1,14 +1,17 @@
 import { NextResponse } from 'next/server';
 import {
   WED_THEORY_SYSTEM_INSTRUCTION,
-  clientKeyFromRequest,
+  checkGeminiRateLimit,
   extractGeminiError,
   getAiClient,
-  rateLimit,
+  hasJsonContentType,
 } from '@/lib/studio/gemini-server';
 
 export async function POST(req: Request) {
-  const rate = rateLimit(`analyze:${clientKeyFromRequest(req)}`, 20, 60_000);
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
+  }
+  const rate = checkGeminiRateLimit(req, 'analyze', 20, 100, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many requests. Please try again shortly.' },

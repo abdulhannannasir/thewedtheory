@@ -3,16 +3,19 @@ import {
   ALLOWED_ASPECT_RATIOS,
   ALLOWED_IMAGE_MODELS,
   ALLOWED_IMAGE_SIZES,
-  clientKeyFromRequest,
+  checkGeminiRateLimit,
   extractGeminiError,
   getAiClient,
-  rateLimit,
+  hasJsonContentType,
 } from '@/lib/studio/gemini-server';
 
 export async function POST(req: Request) {
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
+  }
   // Image generation is comparatively expensive, so it gets a tighter budget
   // than the text endpoints.
-  const rate = rateLimit(`image:${clientKeyFromRequest(req)}`, 5, 60_000);
+  const rate = checkGeminiRateLimit(req, 'image', 5, 25, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many image requests. Please wait a moment and try again.' },
