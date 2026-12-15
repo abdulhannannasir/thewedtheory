@@ -17,7 +17,7 @@ export default function Home() {
   return (
     <div className="relative flex flex-col">
       <LocalBusinessSchema />
-      <main className="flex flex-col">
+      <main id="main" tabIndex={-1} className="flex flex-col outline-none">
         {/* The first screen: the hero stretches so it and the services strip fill the window. */}
         <div className="flex min-h-svh flex-col">
           <Hero />

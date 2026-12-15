@@ -8,7 +8,7 @@ export default function PagesLayout({
 }>) {
   return (
     <>
-      <main className="flex-1">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <SiteFooter />
     </>
   );

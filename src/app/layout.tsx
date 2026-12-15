@@ -74,6 +74,13 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: INTRO_GUARD_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* First stop for keyboard users: jumps past the header to the page itself. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-forest focus:px-5 focus:py-2.5 focus:text-[15px] focus:text-cream focus:outline-none"
+        >
+          Skip to content
+        </a>
         <IntroSplash />
         <SiteHeader />
         {children}
