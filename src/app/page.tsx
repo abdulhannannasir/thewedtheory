@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { ClosingCta } from "@/components/sites/twt/closing-cta";
 import { BRAND, HOME } from "@/components/sites/twt/content";
 import { Hero } from "@/components/sites/twt/hero";
-import { HomeAbout, HomePortfolio, HomeProcess } from "@/components/sites/twt/home-sections";
+import {
+  HomeAbout,
+  HomePortfolio,
+  HomeProcess,
+  HomeTestimonials,
+} from "@/components/sites/twt/home-sections";
 import { LocalBusinessSchema } from "@/components/sites/twt/local-business-schema";
 import { ServicesStrip } from "@/components/sites/twt/services-strip";
 import { SiteFooter } from "@/components/sites/twt/site-footer";
@@ -26,6 +31,7 @@ export default function Home() {
         <HomeAbout />
         <HomePortfolio />
         <HomeProcess />
+        <HomeTestimonials />
         <ClosingCta content={HOME.closing} />
       </main>
       <SiteFooter />

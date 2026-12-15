@@ -2,7 +2,7 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import { cn } from "@/lib/utils";
-import { ABOUT, HOME, PORTFOLIO } from "./content";
+import { ABOUT, HOME, HOME_TESTIMONIALS, PORTFOLIO } from "./content";
 import { SiteLink } from "./site-link";
 
 /*
@@ -197,6 +197,45 @@ export function HomeProcess() {
         <div className="mt-10 flex justify-center lg:mt-14">
           <MoreLink href={HOME.process.link.href} label={HOME.process.link.label} />
         </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Kind words from clients, three across from `lg` up. Hidden until HOME_TESTIMONIALS holds real
+ * quotes (its `placeholder` flag is false), so sample text never reaches the live site.
+ */
+export function HomeTestimonials() {
+  if (HOME_TESTIMONIALS.placeholder || HOME_TESTIMONIALS.items.length === 0) return null;
+  return (
+    <section aria-labelledby="home-testimonials-heading" className="border-t border-line">
+      <div className={cn(shell, "py-16 lg:py-24")}>
+        <header className="mx-auto max-w-[44rem] text-balance text-center">
+          <p className={kicker}>{HOME_TESTIMONIALS.kicker}</p>
+          <h2 id="home-testimonials-heading" className={sectionTitle}>
+            {HOME_TESTIMONIALS.title}
+          </h2>
+        </header>
+        <ul className="mt-12 grid lg:mt-16 lg:grid-cols-3">
+          {HOME_TESTIMONIALS.items.map((item, index) => (
+            <Reveal
+              as="li"
+              key={item.id}
+              delay={index * 110}
+              className="border-t border-line py-7 lg:border-t-0 lg:border-l lg:px-8 lg:py-1 lg:first:border-l-0 lg:first:pl-0"
+            >
+              <figure>
+                <blockquote className="text-[clamp(1.125rem,1.5vw,1.375rem)] leading-[1.45] text-ink italic">
+                  {item.quote}
+                </blockquote>
+                <figcaption className="mt-5 text-[14px] text-ink-soft">
+                  {item.name}, {item.event}
+                </figcaption>
+              </figure>
+            </Reveal>
+          ))}
+        </ul>
       </div>
     </section>
   );

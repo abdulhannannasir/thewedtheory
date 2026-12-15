@@ -623,3 +623,36 @@ export const HOME = {
   process: { link: Link };
   closing: ClosingContent;
 };
+
+/**
+ * CLIENT TESTIMONIALS (front page, above the closing call to action)
+ * PLACEHOLDER: there are no real client reviews in the content yet. The section stays hidden while
+ * `placeholder` is true, so sample words never show on the live site. Replace each entry with a
+ * real quote, the client's name as they agreed to be credited and their event, then set
+ * `placeholder` to false.
+ */
+export const HOME_TESTIMONIALS = {
+  kicker: "Kind words",
+  title: "What our clients say",
+  placeholder: true,
+  items: [
+    {
+      id: "t1",
+      quote: "[Sample: client testimonial about the planning experience.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+    {
+      id: "t2",
+      quote: "[Sample: client testimonial about the day itself.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+    {
+      id: "t3",
+      quote: "[Sample: client testimonial about the design and details.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+  ],
+};
