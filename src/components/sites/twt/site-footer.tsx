@@ -7,7 +7,7 @@ import { SiteLink } from "./site-link";
 const footerLink =
   "block text-[15px] leading-none text-ink max-lg:py-[14.5px] transition-colors duration-300 outline-none hover:text-ink-soft focus-visible:underline focus-visible:underline-offset-4";
 
-/** The closing band of the inner pages. The front page is a single screen and has no footer. */
+/** The closing band of every page: the inner pages get it from their layout, the front page adds it itself. */
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-ivory">

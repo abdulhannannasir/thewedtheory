@@ -3,6 +3,17 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useSearchString } from "@/hooks/use-search-string";
+import {
+  FIELD_ORDER,
+  LIMITS,
+  cleanValues,
+  summaryLines,
+  validate,
+  type EnquiryErrorCode,
+  type EnquiryErrors,
+  type EnquiryField,
+  type EnquiryValues,
+} from "@/lib/enquiry";
 import { cn } from "@/lib/utils";
 import { CONTACT, whatsapp } from "./content";
 import { eventTypeForService } from "./services-content";
@@ -11,29 +22,31 @@ import { THEMES } from "./theory-content";
 
 const { form } = CONTACT;
 
-type FieldName = keyof typeof form.fields;
-type Values = Record<FieldName, string>;
+type FieldName = EnquiryField;
 type Errors = Partial<Record<FieldName, string>>;
 
-const FIELD_ORDER: FieldName[] = ["name", "eventType", "date", "guests", "venue", "details"];
-
-function validate(values: Values): Errors {
+/** The words for each error code the shared rules (src/lib/enquiry.ts) can return. */
+function messagesFor(codes: EnquiryErrors): Errors {
   const errors: Errors = {};
-  if (!values.name) errors.name = form.fields.name.error;
-  if (!values.eventType) errors.eventType = form.fields.eventType.error;
-  if (values.guests && (!/^\d{1,5}$/.test(values.guests) || Number(values.guests) < 1)) {
-    errors.guests = form.fields.guests.error;
+  for (const field of FIELD_ORDER) {
+    const code = codes[field];
+    if (!code) continue;
+    const words = form.fields[field].errors as Partial<Record<EnquiryErrorCode, string>>;
+    errors[field] = words[code] ?? Object.values(words)[0];
   }
   return errors;
 }
 
-/** The text of the WhatsApp message: a greeting, then one line per answer the visitor gave. */
-function buildMessage(values: Values): string {
-  const lines = FIELD_ORDER.filter((name) => values[name]).map(
-    (name) => `${form.fields[name].summary}: ${values[name]}`,
-  );
-  return [form.messageGreeting, "", ...lines].join("\n");
+/** The WhatsApp message with the visitor's answers: the fallback when the enquiry cannot be sent. */
+function whatsappFor(values: EnquiryValues): string {
+  return whatsapp([form.messageGreeting, "", ...summaryLines(values)].join("\n"));
 }
+
+type Status =
+  | { state: "idle" }
+  | { state: "sending" }
+  | { state: "sent" }
+  | { state: "unavailable"; whatsappUrl: string };
 
 // tap-target widens the label's touch area to 44px; a tap on a label just focuses its field.
 const label =
@@ -82,13 +95,18 @@ function Field({ name, error, required, className, children }: FieldProps) {
   );
 }
 
+
+const statusLink =
+  "tap-target mt-4 inline-block border-b border-ink-soft/70 pb-[3px] text-[10px] leading-none font-medium tracking-[0.2em] text-ink-soft uppercase transition-colors outline-none hover:border-ink hover:text-ink focus-visible:text-ink";
+
 /**
- * The enquiry form. It checks the answers, then opens WhatsApp with them written out as a message;
- * nothing is sent to or stored on a server. See the note above `CONTACT` in content.ts.
+ * The enquiry form. It checks the answers, then sends them to /api/enquiry, which emails them to the
+ * studio. It says "sent" only once the server confirms delivery; otherwise nothing is claimed, and
+ * the visitor is offered the same answers as a ready-made WhatsApp message.
  */
 export function ContactForm() {
   const [errors, setErrors] = useState<Errors>({});
-  const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>({ state: "idle" });
   // Arriving from a quiz result: the address carries the result and the answers, which start the form off.
   const search = useSearchString();
   const prefill = readTheoryPrefill(search);
@@ -97,33 +115,66 @@ export function ContactForm() {
     prefill?.eventType ?? eventTypeForService(new URLSearchParams(search).get("service")) ?? "";
   // The two prefilled fields are uncontrolled, so they start over when a prefill arrives or changes.
   const fresh = `${prefill?.themeId ?? "none"}-${eventType}`;
+  const sending = status.state === "sending";
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     const formElement = event.currentTarget;
     const data = new FormData(formElement);
-    const values = Object.fromEntries(
-      FIELD_ORDER.map((name) => [name, String(data.get(name) ?? "").trim()]),
-    ) as Values;
+    const values = cleanValues(
+      Object.fromEntries(FIELD_ORDER.map((name) => [name, String(data.get(name) ?? "")])),
+    );
 
-    const found = validate(values);
+    const found = messagesFor(validate(values));
     setErrors(found);
     const firstInvalid = FIELD_ORDER.find((name) => found[name]);
     if (firstInvalid) {
-      setSentUrl(null);
+      setStatus({ state: "idle" });
       (formElement.elements.namedItem(firstInvalid) as HTMLElement | null)?.focus();
       return;
     }
 
-    const url = whatsapp(buildMessage(values));
-    window.open(url, "_blank", "noopener,noreferrer");
-    setSentUrl(url);
+    setStatus({ state: "sending" });
+    try {
+      const response = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          website: String(data.get("website") ?? ""),
+          pageUrl: window.location.href,
+        }),
+      });
+      const answer = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        errors?: EnquiryErrors;
+      } | null;
+      if (response.ok && answer?.ok) {
+        formElement.reset();
+        setStatus({ state: "sent" });
+        return;
+      }
+      // The server disagreed with an answer: show it on the field instead of giving up.
+      if (response.status === 400 && answer?.errors && Object.keys(answer.errors).length > 0) {
+        const serverErrors = messagesFor(answer.errors);
+        setErrors(serverErrors);
+        setStatus({ state: "idle" });
+        const first = FIELD_ORDER.find((name) => serverErrors[name]);
+        if (first) (formElement.elements.namedItem(first) as HTMLElement | null)?.focus();
+        return;
+      }
+    } catch {
+      // Offline or the request failed: fall through to WhatsApp.
+    }
+    setStatus({ state: "unavailable", whatsappUrl: whatsappFor(values) });
   }
 
   /** Clears a field's error as soon as the visitor starts fixing it. */
   function onInput(event: FormEvent<HTMLFormElement>) {
     const { name } = event.target as HTMLInputElement;
     if (name in errors) setErrors((current) => ({ ...current, [name]: undefined }));
+    if (status.state === "sent") setStatus({ state: "idle" });
   }
 
   const f = form.fields;
@@ -140,6 +191,14 @@ export function ContactForm() {
         </p>
       )}
 
+      {/* The honeypot: hidden from people and screen readers, so only a script fills it. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
+
       <div className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2">
         <Field name="name" error={errors.name} required>
           {(props) => (
@@ -147,7 +206,21 @@ export function ContactForm() {
               {...props}
               type="text"
               autoComplete="name"
+              maxLength={LIMITS.name}
               placeholder={f.name.placeholder}
+              className={cn(control, "h-11")}
+            />
+          )}
+        </Field>
+
+        <Field name="phone" error={errors.phone} required>
+          {(props) => (
+            <input
+              {...props}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder={f.phone.placeholder}
               className={cn(control, "h-11")}
             />
           )}
@@ -185,6 +258,7 @@ export function ContactForm() {
               {...props}
               type="text"
               autoComplete="off"
+              maxLength={LIMITS.date}
               placeholder={f.date.placeholder}
               className={cn(control, "h-11")}
             />
@@ -204,12 +278,13 @@ export function ContactForm() {
           )}
         </Field>
 
-        <Field name="venue" error={errors.venue} className="sm:col-span-2">
+        <Field name="venue" error={errors.venue}>
           {(props) => (
             <input
               {...props}
               type="text"
               autoComplete="off"
+              maxLength={LIMITS.venue}
               placeholder={f.venue.placeholder}
               className={cn(control, "h-11")}
             />
@@ -227,6 +302,7 @@ export function ContactForm() {
               {...props}
               defaultValue={prefill?.details}
               rows={4}
+              maxLength={LIMITS.details}
               placeholder={f.details.placeholder}
               className={cn(control, "resize-y py-3 leading-[1.5]")}
             />
@@ -237,9 +313,11 @@ export function ContactForm() {
       <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-7">
         <button
           type="submit"
-          className="group inline-flex h-[46px] items-center gap-2.5 bg-forest px-[30px] text-[15px] leading-none tracking-[0.02em] text-cream transition-colors duration-300 outline-none hover:bg-[#3b4936] focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory"
+          disabled={sending}
+          aria-disabled={sending}
+          className="group inline-flex h-[46px] items-center gap-2.5 bg-forest px-[30px] text-[15px] leading-none tracking-[0.02em] text-cream transition-colors duration-300 outline-none hover:bg-[#3b4936] focus-visible:ring-2 focus-visible:ring-forest/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory disabled:cursor-wait disabled:opacity-70"
         >
-          {form.submitLabel}
+          {sending ? form.sendingLabel : form.submitLabel}
           <ArrowRight
             className="size-[13px] transition-transform duration-300 group-hover:translate-x-0.5"
             strokeWidth={1.3}
@@ -252,20 +330,44 @@ export function ContactForm() {
       </div>
 
       <div role="status" aria-live="polite">
-        {sentUrl && (
+        {status.state === "sent" && (
           <div className="mt-8 border-t border-line pt-6">
             <p className="text-[22px] leading-[1.15] text-ink italic">{form.sent.title}</p>
             <p className="mt-2 max-w-[30rem] text-[15.5px] leading-[1.45] text-ink-soft">
               {form.sent.body}
             </p>
-            <a
-              href={sentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tap-target mt-4 inline-block border-b border-ink-soft/70 pb-[3px] text-[10px] leading-none font-medium tracking-[0.2em] text-ink-soft uppercase transition-colors outline-none hover:border-ink hover:text-ink focus-visible:text-ink"
-            >
-              {form.sent.linkLabel}
-            </a>
+            <p className="mt-4 text-[15.5px] leading-[1.45] text-ink-soft">
+              {form.sent.whatsappNote}{" "}
+              <a
+                href={whatsapp(form.messageGreeting)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(statusLink, "mt-0 ml-1")}
+              >
+                {form.sent.linkLabel}
+              </a>
+            </p>
+          </div>
+        )}
+        {status.state === "unavailable" && (
+          <div className="mt-8 border-t border-line pt-6">
+            <p className="text-[22px] leading-[1.15] text-ink italic">{form.unavailable.title}</p>
+            <p className="mt-2 max-w-[30rem] text-[15.5px] leading-[1.45] text-ink-soft">
+              {form.unavailable.body}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-7">
+              <a
+                href={status.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={statusLink}
+              >
+                {form.unavailable.linkLabel}
+              </a>
+              <button type="submit" className={cn(statusLink, "bg-transparent")}>
+                {form.unavailable.retryLabel}
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -9,7 +9,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BRAND, NAV } from "./content";
 import { SiteLink } from "./site-link";
-import { DesignStudioButton } from "./design-studio-button";
+import { DesignStudioButton, DesignStudioPortal } from "./design-studio-button";
 
 /** The home link is current only on the home page; any other link also stays lit on the pages inside it (Services on /services/birthdays). */
 const isCurrent = (href: string, pathname: string) =>
@@ -28,6 +28,9 @@ const pill =
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The studio lives here rather than inside its buttons, so opening it from the mobile menu can
+  // close the menu first (a modal menu would otherwise keep the studio behind it, out of reach).
+  const [studioOpen, setStudioOpen] = useState(false);
 
   return (
     <header className="absolute inset-x-0 top-0 z-30">
@@ -50,8 +53,15 @@ export function SiteHeader() {
                 </Link>
               );
             })}
-            {/* Design Studio — next to Portfolio */}
-            <DesignStudioButton variant="text" className="ml-1 text-[15px] tracking-[0.02em]" />
+            {/* Design Studio, set like the links beside it */}
+            <DesignStudioButton
+              variant="text"
+              onOpen={() => setStudioOpen(true)}
+              className={cn(
+                navLink,
+                "border-transparent font-normal hover:border-ink/40",
+              )}
+            />
           </nav>
 
           <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -100,6 +110,10 @@ export function SiteHeader() {
                   {/* Design Studio in mobile menu */}
                   <DesignStudioButton
                     variant="text"
+                    onOpen={() => {
+                      setMenuOpen(false);
+                      setStudioOpen(true);
+                    }}
                     className="font-serif text-[34px] leading-none font-light tracking-[0.01em]"
                   />
                   <SiteLink
@@ -159,6 +173,7 @@ export function SiteHeader() {
           </SiteLink>
         </div>
       </div>
+      <DesignStudioPortal open={studioOpen} onClose={() => setStudioOpen(false)} />
     </header>
   );
 }
