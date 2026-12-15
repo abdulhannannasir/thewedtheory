@@ -251,3 +251,53 @@ html[data-intro="play"] .float-btn {
     transform: none;
   }
 }
+
+/*
+ * Design Studio proposal export: window.print() prints the whole document, so without these
+ * rules the fixed-position studio chrome and the proposal's scroll container print as-is
+ * (clipped, with unrelated controls on top). `.print-shell` is the proposal's scrollable root;
+ * `.print-card` sections must be allowed to break across pages; `.print-only` content (e.g. the
+ * letterhead) is for the printed page alone; `.no-print` hides interactive controls when printing.
+ */
+.print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .print-shell,
+  .print-shell * {
+    visibility: visible;
+  }
+
+  .print-shell {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .print-card {
+    break-inside: avoid;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
