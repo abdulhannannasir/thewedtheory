@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <>
-      <main className="flex-1">
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <PageIntro
           eyebrow={NOT_FOUND.eyebrow}
           headline={NOT_FOUND.headline}
