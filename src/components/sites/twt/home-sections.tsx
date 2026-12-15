@@ -94,16 +94,23 @@ export function HomePortfolio() {
           <p className="mt-5 text-[17px] leading-[1.45] text-ink-soft">{PORTFOLIO.intro}</p>
         </header>
 
-        <ul className="mt-12 grid grid-cols-1 gap-x-7 gap-y-12 md:grid-cols-2 lg:mt-16 lg:gap-y-14">
+        {/* Phones get a swipeable row (the next card peeks in at the edge) instead of four tall
+            cards stacked; from md up it is the two-column grid. */}
+        <ul className="-mx-5 mt-12 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:gap-x-7 md:gap-y-12 md:overflow-visible md:px-0 md:pb-0 lg:mt-16 lg:gap-y-14 [&::-webkit-scrollbar]:hidden">
           {items.map((item, index) => (
-            <Reveal as="li" key={item.id} delay={(index % 2) * 120}>
+            <Reveal
+              as="li"
+              key={item.id}
+              delay={(index % 2) * 120}
+              className="w-[82%] flex-none snap-start sm:w-[64%] md:w-auto"
+            >
               <SiteLink href={HOME.portfolio.link.href} className="group block outline-none">
                 <div className="relative aspect-[4/3] overflow-hidden bg-cream group-focus-visible:ring-2 group-focus-visible:ring-forest/40">
                   <Image
                     src={item.photo.src}
                     alt={item.photo.alt}
                     fill
-                    sizes="(min-width: 768px) 44vw, 100vw"
+                    sizes="(min-width: 768px) 44vw, 82vw"
                     style={{ objectPosition: item.photo.focus }}
                     className="object-cover transition-transform duration-[1400ms] ease-out motion-safe:group-hover:scale-[1.04]"
                   />
