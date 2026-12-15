@@ -34,7 +34,8 @@ export const BRAND = {
 const WHATSAPP = "https://wa.me/923137027761";
 
 /** A WhatsApp link that opens with the first line of the message already typed. */
-export const whatsapp = (message: string) => `${WHATSAPP}?text=${encodeURIComponent(message)}`;
+export const whatsapp = (message: string) =>
+  `${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
 export const NAV = {
   /** The first link whose `href` equals the current path is shown as the current page. */
@@ -47,7 +48,9 @@ export const NAV = {
   contact: { label: "Contact", href: "/contact" },
   enquire: {
     label: "Enquire",
-    href: whatsapp("Hello The Wed Theory, I’d like to enquire about planning an event."),
+    href: whatsapp(
+      "Hello The Wed Theory, I’d like to enquire about planning an event.",
+    ),
   },
   menuOpen: "Open menu",
   menuClose: "Close menu",
@@ -343,7 +346,8 @@ export const ABOUT = {
 export const NOT_FOUND = {
   eyebrow: "Page not found",
   headline: ["This page has", "wandered off."],
-  intro: "The address may have changed, or it never existed. These will take you somewhere lovely.",
+  intro:
+    "The address may have changed, or it never existed. These will take you somewhere lovely.",
   links: [
     { label: "Back to the front page", href: "/" },
     { label: "See our services", href: "/services" },
@@ -379,11 +383,14 @@ export const CONTACT = {
   form: {
     id: "enquire",
     title: "Enquire about your event",
-    intro: "Tell us a little about your day and we’ll pick up the conversation on WhatsApp.",
+    intro:
+      "Tell us a little about your day and we’ll pick up the conversation on WhatsApp.",
     submitLabel: "Send via WhatsApp",
     /** First line of the WhatsApp message the form prepares for the visitor to send. */
-    messageGreeting: "Hello The Wed Theory, I’d like to enquire about an event.",
-    privacyNote: "Your details open in WhatsApp as a message. Nothing is stored on this website.",
+    messageGreeting:
+      "Hello The Wed Theory, I’d like to enquire about an event.",
+    privacyNote:
+      "Your details open in WhatsApp as a message. Nothing is stored on this website.",
     requiredNote: "Fields marked * are required.",
     /** Shown above the fields when the visitor arrives from a quiz result. */
     theoryNote: (name: string) =>
@@ -405,7 +412,13 @@ export const CONTACT = {
         label: "Event type",
         summary: "Event",
         placeholder: "Choose one",
-        options: ["Wedding", "Birthday", "Social event", "Corporate event", "Something else"],
+        options: [
+          "Wedding",
+          "Birthday",
+          "Social event",
+          "Corporate event",
+          "Something else",
+        ],
         error: "Please choose the kind of event.",
       },
       date: {
@@ -571,3 +584,61 @@ export const PORTFOLIO_DETAILS = {
   intro: string;
   items: readonly MasonryItem[];
 };
+
+/* ------------------------------------------------------------------------------------------------
+ * Front page sections under the services strip. Anything marked PLACEHOLDER is not real content:
+ * replace it before launch (it is also listed in the pull request).
+ * ---------------------------------------------------------------------------------------------- */
+
+export const HOME_ABOUT = {
+  kicker: "About",
+  headline: ["Planned with care.", "Celebrated with you."],
+  /** Reuses the About page's own words, so the two never drift apart. */
+  body: [ABOUT.intro, ABOUT.approach.paragraphs[0]],
+  link: { label: "More about us", href: "/about" },
+  photo: ABOUT.photo,
+} as const;
+
+export const HOME_PORTFOLIO = {
+  kicker: "Portfolio",
+  title: "Every detail, quietly considered.",
+  intro: PORTFOLIO.intro,
+  link: { label: "View the portfolio", href: "/portfolio" },
+  /** Ids of the PORTFOLIO items shown here, in order. */
+  itemIds: ["grand-entrances", "floral-architecture", "lighting-ambience"],
+} as const;
+
+export const HOME_PROCESS = {
+  kicker: ABOUT.process.kicker,
+  title: ABOUT.process.title,
+  steps: ABOUT.process.steps,
+} as const;
+
+export const HOME_TESTIMONIALS = {
+  kicker: "Kind words",
+  title: "What our clients say",
+  /** PLACEHOLDER: there are no real reviews in the content yet. Replace each entry, then set `placeholder` to false. */
+  placeholder: true,
+  placeholderNote:
+    "Placeholder testimonials. Real client reviews to be added before launch.",
+  items: [
+    {
+      id: "t1",
+      quote: "[Placeholder: client testimonial about the planning experience.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+    {
+      id: "t2",
+      quote: "[Placeholder: client testimonial about the day itself.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+    {
+      id: "t3",
+      quote: "[Placeholder: client testimonial about the design and details.]",
+      name: "[Client name]",
+      event: "[Event type]",
+    },
+  ],
+} as const;
