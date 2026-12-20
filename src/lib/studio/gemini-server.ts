@@ -1,5 +1,6 @@
 import 'server-only';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { checkRouteAndClientLimit, type RateLimitResult } from './rate-limit.ts';
 
 export { ThinkingLevel, Type };
 
@@ -70,40 +71,6 @@ Help clients refine guest flow, floral recipes (garden roses, motia/jasmine, mar
 Keep replies concise, editorial, and free of hype or emojis. Always remind clients when appropriate that they can finalize their brief on WhatsApp (+92 313 7027761).`;
 
 /**
- * Minimal in-memory rate limiter.
- *
- * This is per-instance state: on Vercel's serverless/Fluid Compute runtime a
- * client can be routed to a different warm instance on each request, so this
- * is a best-effort throttle, not a hard guarantee. It stops a single hot loop
- * from one connection from burning quota, but it is NOT sufficient alone for
- * a production launch under real traffic — swap this for a durable,
- * cross-instance store (e.g. Vercel Marketplace KV/Upstash + @upstash/ratelimit)
- * before relying on it as the only protection for the paid Gemini endpoints.
- */
-const buckets = new Map<string, { count: number; resetAt: number }>();
-
-export function rateLimit(
-  key: string,
-  limit: number,
-  windowMs: number
-): { ok: true } | { ok: false; retryAfterSeconds: number } {
-  const now = Date.now();
-  const bucket = buckets.get(key);
-
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true };
-  }
-
-  if (bucket.count >= limit) {
-    return { ok: false, retryAfterSeconds: Math.ceil((bucket.resetAt - now) / 1000) };
-  }
-
-  bucket.count += 1;
-  return { ok: true };
-}
-
-/**
  * Best-effort client identity for rate-limiting only (never for auth/trust decisions).
  *
  * `x-forwarded-for` is "client, proxy1, proxy2, ..." — each trusted hop appends its
@@ -127,14 +94,6 @@ export function clientKeyFromRequest(req: Request): string {
 }
 
 /**
- * Per-client limiting alone still lets a caller burn provider quota/cost by
- * rotating source addresses or issuing cross-origin requests from many visitors.
- * This adds a shared, per-route ceiling on top of the per-client one so a single
- * route can never exceed `globalLimit` requests per window on this instance,
- * regardless of how many distinct client keys are used. It is still per-instance
- * (see the module comment above) — a durable cross-instance store is the full fix.
- */
-/**
  * Browsers only let cross-site forms/fetches send a "simple request" (no CORS
  * preflight) with Content-Type text/plain, multipart/form-data, or
  * x-www-form-urlencoded — never application/json. Requiring an exact
@@ -147,15 +106,17 @@ export function hasJsonContentType(req: Request): boolean {
   return contentType.toLowerCase().startsWith('application/json');
 }
 
-export function checkGeminiRateLimit(
+/**
+ * Per-client limiting alone lets a caller burn provider quota by rotating source addresses, so
+ * a shared per-route ceiling is checked first. Counts are durable and cross-instance when an
+ * Upstash Redis resource is connected, and per-instance otherwise (see ./rate-limit.ts).
+ */
+export async function checkGeminiRateLimit(
   req: Request,
   route: string,
   perClientLimit: number,
   globalLimit: number,
   windowMs: number
-): { ok: true } | { ok: false; retryAfterSeconds: number } {
-  const globalResult = rateLimit(`${route}:__global__`, globalLimit, windowMs);
-  if (!globalResult.ok) return globalResult;
-
-  return rateLimit(`${route}:${clientKeyFromRequest(req)}`, perClientLimit, windowMs);
+): Promise<RateLimitResult> {
+  return checkRouteAndClientLimit(route, clientKeyFromRequest(req), perClientLimit, globalLimit, windowMs);
 }

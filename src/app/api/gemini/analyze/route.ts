@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (!hasJsonContentType(req)) {
     return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
   }
-  const rate = checkGeminiRateLimit(req, 'analyze', 20, 100, 60_000);
+  const rate = await checkGeminiRateLimit(req, 'analyze', 20, 100, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many requests. Please try again shortly.' },
