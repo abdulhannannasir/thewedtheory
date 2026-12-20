@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   }
   // Image generation is comparatively expensive, so it gets a tighter budget
   // than the text endpoints.
-  const rate = checkGeminiRateLimit(req, 'image', 5, 25, 60_000);
+  const rate = await checkGeminiRateLimit(req, 'image', 5, 25, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many image requests. Please wait a moment and try again.' },

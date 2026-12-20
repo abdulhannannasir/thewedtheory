@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unsupported content type.' }, { status: 415 });
   }
   // Video generation is the most expensive endpoint, so it gets the tightest budget.
-  const rate = checkGeminiRateLimit(req, 'video', 2, 10, 60_000);
+  const rate = await checkGeminiRateLimit(req, 'video', 2, 10, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: 'Too many video requests. Please wait a moment and try again.' },
